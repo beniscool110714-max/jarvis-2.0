@@ -1,0 +1,337 @@
+
+@echo off
+title JARVIS MAXIMUM PC COMMAND CENTER
+color 0B
+powershell -NoProfile -ExecutionPolicy Bypass -Command "& {
+$Host.UI.RawUI.WindowTitle='JARVIS MAXIMUM PC COMMAND CENTER'
+$Host.UI.RawUI.BackgroundColor='Black'
+$Host.UI.RawUI.ForegroundColor='Cyan'
+Clear-Host
+
+function Header($name) {
+ Clear-Host
+ Write-Host '====================================================' -ForegroundColor DarkCyan
+ Write-Host '             J.A.R.V.I.S. SYSTEM CORE' -ForegroundColor Cyan
+ Write-Host '          MAXIMUM PC COMMAND CENTER' -ForegroundColor White
+ Write-Host '====================================================' -ForegroundColor DarkCyan
+ Write-Host (' MODULE: '+$name) -ForegroundColor Yellow
+ Write-Host '====================================================' -ForegroundColor DarkCyan
+}
+
+function PauseMenu {
+ Write-Host ''
+ Read-Host 'Press ENTER to return to JARVIS'
+}
+
+function RunSafe($title,$script) {
+ Header $title
+ try { & $script }
+ catch { Write-Host ('ERROR: '+$_.Exception.Message) -ForegroundColor Red }
+ PauseMenu
+}
+
+function MainMenu {
+ while ($true) {
+ Header 'MAIN CONTROL'
+ Write-Host ' [1] SYSTEM OVERVIEW'
+ Write-Host ' [2] CPU AND PERFORMANCE'
+ Write-Host ' [3] MEMORY / RAM'
+ Write-Host ' [4] GRAPHICS / GPU'
+ Write-Host ' [5] STORAGE AND DISKS'
+ Write-Host ' [6] BATTERY AND POWER'
+ Write-Host ' [7] NETWORK INTELLIGENCE'
+ Write-Host ' [8] WINDOWS SECURITY'
+ Write-Host ' [9] RUNNING PROCESSES'
+ Write-Host '[10] STARTUP APPLICATIONS'
+ Write-Host '[11] WINDOWS SERVICES'
+ Write-Host '[12] INSTALLED SOFTWARE'
+ Write-Host '[13] WINDOWS UPDATES'
+ Write-Host '[14] EVENT LOG SUMMARY'
+ Write-Host '[15] BIOS AND MOTHERBOARD'
+ Write-Host '[16] SYSTEM DRIVERS'
+ Write-Host '[17] SCHEDULED TASKS'
+ Write-Host '[18] LIVE PERFORMANCE MONITOR'
+ Write-Host '[19] INTERNET CONNECTIVITY TEST'
+ Write-Host '[20] BATTERY HEALTH REPORT'
+ Write-Host '[21] ENVIRONMENT VARIABLES'
+ Write-Host '[22] USER AND DEVICE INFORMATION'
+ Write-Host '[23] STORAGE SPACE ANALYSIS'
+ Write-Host '[24] SYSTEM DIAGNOSTIC REPORT'
+ Write-Host '[25] CALCULATOR'
+ Write-Host '[26] APPLICATION UPTIME'
+ Write-Host '[27] EXPORT SYSTEM REPORT'
+ Write-Host '[28] STOP A RUNNING PROCESS'
+ Write-Host '[29] OPEN WINDOWS UTILITIES'
+ Write-Host '[30] HELP / COMMAND GUIDE'
+ Write-Host '[0] EXIT'
+ Write-Host ''
+ $choice=Read-Host 'JARVIS - Select a module'
+
+ switch ($choice) {
+
+ '1' {
+ RunSafe 'SYSTEM OVERVIEW' {
+ Get-CimInstance Win32_ComputerSystem | Format-List Manufacturer,Model,Name,SystemType,Domain,TotalPhysicalMemory
+ Get-CimInstance Win32_OperatingSystem | Format-List Caption,Version,BuildNumber,OSArchitecture,InstallDate,LastBootUpTime
+ Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors
+ }
+ }
+
+ '2' {
+ RunSafe 'CPU PERFORMANCE' {
+ Get-CimInstance Win32_Processor | Format-List Name,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed,CurrentClockSpeed,LoadPercentage
+ Get-Counter '\Processor(_Total)\% Processor Time' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty CounterSamples | Format-Table Path,CookedValue
+ }
+ }
+
+ '3' {
+ RunSafe 'MEMORY INTELLIGENCE' {
+ $os=Get-CimInstance Win32_OperatingSystem
+ Write-Host ('Total RAM: '+[math]::Round($os.TotalVisibleMemorySize/1MB,2)+' GB')
+ Write-Host ('Free RAM: '+[math]::Round($os.FreePhysicalMemory/1MB,2)+' GB')
+ Write-Host ('Used RAM: '+[math]::Round(($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1MB,2)+' GB')
+ Get-CimInstance Win32_PhysicalMemory | Format-Table Manufacturer,Capacity,Speed,PartNumber -AutoSize
+ }
+ }
+
+ '4' {
+ RunSafe 'GRAPHICS INTELLIGENCE' {
+ Get-CimInstance Win32_VideoController | Format-List Name,AdapterRAM,DriverVersion,VideoModeDescription,CurrentRefreshRate
+ }
+ }
+
+ '5' {
+ RunSafe 'STORAGE INTELLIGENCE' {
+ Get-CimInstance Win32_DiskDrive | Format-Table Model,InterfaceType,MediaType,Size,Status -AutoSize
+ Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | Select-Object DeviceID,FileSystem,@{N='Capacity GB';E={[math]::Round($_.Size/1GB,2)}},@{N='Free GB';E={[math]::Round($_.FreeSpace/1GB,2)}},@{N='Used GB';E={[math]::Round(($_.Size-$_.FreeSpace)/1GB,2)}} | Format-Table -AutoSize
+ }
+ }
+
+ '6' {
+ RunSafe 'POWER INTELLIGENCE' {
+ powercfg /getactivescheme
+ powercfg /a
+ Get-CimInstance Win32_Battery | Format-List Name,Status,BatteryStatus,EstimatedChargeRemaining,EstimatedRunTime
+ }
+ }
+
+ '7' {
+ RunSafe 'NETWORK INTELLIGENCE' {
+ Get-NetIPConfiguration | Format-List InterfaceAlias,IPv4Address,IPv4DefaultGateway,DNSServer
+ Get-NetAdapter | Format-Table Name,Status,LinkSpeed,MacAddress -AutoSize
+ ipconfig /all
+ }
+ }
+
+ '8' {
+ RunSafe 'WINDOWS SECURITY' {
+ Get-MpComputerStatus -ErrorAction SilentlyContinue | Format-List AntivirusEnabled,RealTimeProtectionEnabled,AntispywareEnabled,AntivirusSignatureLastUpdated
+ Get-NetFirewallProfile | Format-Table Name,Enabled,DefaultInboundAction,DefaultOutboundAction
+ }
+ }
+
+ '9' {
+ RunSafe 'RUNNING PROCESSES' {
+ Get-Process | Sort-Object CPU -Descending | Select-Object -First 30 Name,Id,CPU,@{N='RAM MB';E={[math]::Round($_.WorkingSet64/1MB,1)}} | Format-Table -AutoSize
+ }
+ }
+
+ '10' {
+ RunSafe 'STARTUP APPLICATIONS' {
+ Get-CimInstance Win32_StartupCommand | Format-Table Name,Command,Location -Wrap
+ }
+ }
+
+ '11' {
+ RunSafe 'WINDOWS SERVICES' {
+ Get-Service | Sort-Object Status,DisplayName | Format-Table Status,Name,DisplayName -AutoSize
+ }
+ }
+
+ '12' {
+ RunSafe 'INSTALLED SOFTWARE' {
+ $paths=@('HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')
+ Get-ItemProperty $paths -ErrorAction SilentlyContinue | Where-Object DisplayName | Sort-Object DisplayName | Select-Object DisplayName,DisplayVersion,Publisher | Format-Table -AutoSize
+ }
+ }
+
+ '13' {
+ RunSafe 'WINDOWS UPDATE HISTORY' {
+ Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 30 HotFixID,Description,InstalledOn,InstalledBy | Format-Table -AutoSize
+ }
+ }
+
+ '14' {
+ RunSafe 'EVENT LOG SUMMARY' {
+ Get-WinEvent -FilterHashtable @{LogName='System';Level=1,2,3} -MaxEvents 30 -ErrorAction SilentlyContinue | Format-Table TimeCreated,LevelDisplayName,ProviderName,Id,Message -Wrap
+ }
+ }
+
+ '15' {
+ RunSafe 'BIOS AND MOTHERBOARD' {
+ Get-CimInstance Win32_BIOS | Format-List Manufacturer,Name,SMBIOSBIOSVersion,SerialNumber,ReleaseDate
+ Get-CimInstance Win32_BaseBoard | Format-List Manufacturer,Product,Version
+ }
+ }
+
+ '16' {
+ RunSafe 'DRIVER INVENTORY' {
+ Get-CimInstance Win32_PnPSignedDriver | Select-Object DeviceName,Manufacturer,DriverVersion,DriverDate | Format-Table -AutoSize
+ }
+ }
+
+ '17' {
+ RunSafe 'SCHEDULED TASKS' {
+ Get-ScheduledTask | Select-Object -First 100 TaskName,TaskPath,State | Format-Table -AutoSize
+ }
+ }
+
+ '18' {
+ Header 'LIVE PERFORMANCE MONITOR'
+ Write-Host 'Press CTRL+C to stop live monitoring.' -ForegroundColor Yellow
+ while ($true) {
+ Clear-Host
+ Write-Host 'JARVIS LIVE SYSTEM MONITOR' -ForegroundColor Cyan
+ Write-Host (Get-Date)
+ Get-CimInstance Win32_Processor | Format-Table Name,LoadPercentage -AutoSize
+ $os=Get-CimInstance Win32_OperatingSystem
+ Write-Host ('RAM used: '+[math]::Round(100*(1-$os.FreePhysicalMemory/$os.TotalVisibleMemorySize),1)+'%')
+ Get-Process | Sort-Object CPU -Descending | Select-Object -First 8 Name,CPU,@{N='RAM MB';E={[math]::Round($_.WorkingSet64/1MB,1)}} | Format-Table -AutoSize
+ Start-Sleep -Seconds 3
+ }
+ }
+
+ '19' {
+ RunSafe 'INTERNET CONNECTIVITY' {
+ foreach ($hostName in @('1.1.1.1','8.8.8.8','example.com')) {
+ Write-Host ('Testing '+$hostName)
+ Test-Connection $hostName -Count 2 -ErrorAction SilentlyContinue
+ }
+ }
+ }
+
+ '20' {
+ RunSafe 'BATTERY HEALTH REPORT' {
+ $battery=Get-CimInstance Win32_Battery
+ if ($battery) { $battery | Format-List * } else { Write-Host 'No battery detected.' }
+ $desktop=[Environment]::GetFolderPath('Desktop')
+ powercfg /batteryreport /output (Join-Path $desktop 'JARVIS-Battery-Report.html')
+ Write-Host ('Battery report saved to Desktop: '+(Join-Path $desktop 'JARVIS-Battery-Report.html'))
+ }
+ }
+
+ '21' {
+ RunSafe 'ENVIRONMENT VARIABLES' {
+ Get-ChildItem Env: | Sort-Object Name | Format-Table Name,Value -Wrap
+ }
+ }
+
+ '22' {
+ RunSafe 'USER AND DEVICE' {
+ whoami
+ Get-CimInstance Win32_ComputerSystem | Format-List UserName,Name,Domain,Manufacturer,Model
+ Get-CimInstance Win32_OperatingSystem | Format-List RegisteredUser,Organization,OSArchitecture
+ }
+ }
+
+ '23' {
+ RunSafe 'STORAGE SPACE ANALYSIS' {
+ Get-Volume | Format-Table DriveLetter,FileSystemLabel,FileSystem,HealthStatus,@{N='Size GB';E={[math]::Round($_.Size/1GB,2)}},@{N='Free GB';E={[math]::Round($_.SizeRemaining/1GB,2)}} -AutoSize
+ }
+ }
+
+ '24' {
+ RunSafe 'SYSTEM DIAGNOSTICS' {
+ Write-Host 'System File Checker status scan'
+ sfc /verifyonly
+ Write-Host 'DISM component store health scan'
+ DISM /Online /Cleanup-Image /CheckHealth
+ }
+ }
+
+ '25' {
+ Header 'JARVIS CALCULATOR'
+ $expression=Read-Host 'Enter a mathematical expression, e.g. 25*4+10'
+ try {
+ $result=Invoke-Expression $expression
+ Write-Host ('RESULT: '+$result) -ForegroundColor Green
+ } catch { Write-Host 'Invalid expression.' -ForegroundColor Red }
+ PauseMenu
+ }
+
+ '26' {
+ RunSafe 'APPLICATION UPTIME' {
+ $boot=(Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+ Write-Host ('Last boot: '+$boot)
+ Write-Host ('Uptime: '+((Get-Date)-$boot))
+ }
+ }
+
+ '27' {
+ Header 'EXPORT SYSTEM REPORT'
+ $desktop=[Environment]::GetFolderPath('Desktop')
+ $file=Join-Path $desktop ('JARVIS-Report-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.txt')
+ 'JARVIS SYSTEM REPORT' | Out-File $file
+ Get-Date | Out-File $file -Append
+ Get-ComputerInfo | Out-File $file -Append
+ Get-CimInstance Win32_Processor | Format-List * | Out-File $file -Append
+ Get-CimInstance Win32_PhysicalMemory | Format-List * | Out-File $file -Append
+ Get-CimInstance Win32_DiskDrive | Format-List * | Out-File $file -Append
+ Get-NetIPConfiguration | Format-List * | Out-File $file -Append
+ Write-Host ('Report saved: '+$file) -ForegroundColor Green
+ PauseMenu
+ }
+
+ '28' {
+ Header 'PROCESS CONTROL'
+ Get-Process | Sort-Object CPU -Descending | Select-Object -First 25 Name,Id,CPU | Format-Table -AutoSize
+ $id=Read-Host 'Enter process ID to stop, or press ENTER to cancel'
+ if ($id -match '^\d+$') {
+ $p=Get-Process -Id ([int]$id) -ErrorAction SilentlyContinue
+ if ($p) {
+ Write-Host ('Selected: '+$p.ProcessName) -ForegroundColor Yellow
+ $confirm=Read-Host 'Type YES to stop this process'
+ if ($confirm -ceq 'YES') {
+ try { Stop-Process -Id $p.Id -ErrorAction Stop; Write-Host 'Process stop requested.' -ForegroundColor Green }
+ catch { Write-Host ('Could not stop process: '+$_.Exception.Message) -ForegroundColor Red }
+ } else { Write-Host 'Cancelled.' }
+ } else { Write-Host 'Process not found.' }
+ } else { Write-Host 'Cancelled.' }
+ PauseMenu
+ }
+
+ '29' {
+ Header 'WINDOWS UTILITIES'
+ Write-Host '[1] Task Manager'
+ Write-Host '[2] Device Manager'
+ Write-Host '[3] Disk Management'
+ Write-Host '[4] Resource Monitor'
+ Write-Host '[5] System Information'
+ Write-Host '[6] Services'
+ Write-Host '[7] Windows Security'
+ Write-Host '[8] Network Connections'
+ $u=Read-Host 'Choose utility'
+ $commands=@{'1'='taskmgr';'2'='devmgmt.msc';'3'='diskmgmt.msc';'4'='resmon';'5'='msinfo32';'6'='services.msc';'7'='windowsdefender:';'8'='ncpa.cpl'}
+ if ($commands.ContainsKey($u)) { Start-Process $commands[$u] }
+ PauseMenu
+ }
+
+ '30' {
+ Header 'HELP GUIDE'
+ Write-Host 'JARVIS is a local Windows information and diagnostic tool.'
+ Write-Host 'Most modules only read system information.'
+ Write-Host 'Live monitor runs until CTRL+C is pressed.'
+ Write-Host 'Battery report and system report save files to Desktop.'
+ Write-Host 'Process control can stop an application after confirmation.'
+ Write-Host 'Some details require administrator permissions.'
+ Write-Host 'Some hardware does not expose every sensor to Windows.'
+ PauseMenu
+ }
+
+ '0' { break }
+ default { Write-Host 'Unknown command.' -ForegroundColor Red; Start-Sleep -Seconds 1 }
+ }
+ }
+}
+MainMenu
+}"
